@@ -5,7 +5,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
-COPY scheduler.py ./
+COPY scheduler.py config.py ./
 RUN pip install --no-cache-dir pika redis
 
 EXPOSE 8001

@@ -21,7 +21,7 @@ async def publish_job_rss(channel, feed_url):
     )
     print(f"Published job.rss for feed: {feed_url}")
 
-def main():
+async def main():
     print("Starting saringsehat scheduler...")
 
     connection = pika.BlockingConnection(pika.URLParameters(RABBITMQ_URL))
@@ -30,8 +30,8 @@ def main():
 
     print(f"Scheduler running. Publishing job.rss every {RSS_INTERVAL_MINUTES} minutes.")
 
-    loop = asyncio.get_event_loop()
     stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
 
     async def publish_loop():
         while not stop.is_set():
@@ -43,10 +43,10 @@ def main():
         loop.add_signal_handler(sig, stop.set)
 
     try:
-        loop.run_until_complete(publish_loop())
+        await publish_loop()
     finally:
         connection.close()
         print("Scheduler shut down.")
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

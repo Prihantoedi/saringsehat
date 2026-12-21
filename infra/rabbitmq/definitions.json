@@ -1,19 +1,45 @@
 {
-  "virtual_hosts": [
-    { "name": "/" }
-  ],
-  "users": [
-    { "name": "${RABBITMQ_DEFAULT_USER}", "password": "${RABBITMQ_DEFAULT_PASS}", "tags": ["administrator"] }
-  ],
-  "permissions": [
-    { "user": "${RABBITMQ_DEFAULT_USER}", "vhost": "/", "configure": ".*", "write": ".*", "read": ".*" }
+  "vhosts": [
+    {
+      "name": "/"
+    }
   ],
   "exchanges": [
-    { "name": "jobs.discover", "type": "topic", "durable": true, "auto_delete": false },
-    { "name": "jobs.detail", "type": "topic", "durable": true, "auto_delete": false },
-    { "name": "jobs.rss", "type": "topic", "durable": true, "auto_delete": false },
-    { "name": "jobs.evaluate", "type": "topic", "durable": true, "auto_delete": false },
-    { "name": "jobs.dlq", "type": "fanout", "durable": true, "auto_delete": false }
+    {
+      "name": "jobs.discover",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "vhost": "/"
+    },
+    {
+      "name": "jobs.detail",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "vhost": "/"
+    },
+    {
+      "name": "jobs.rss",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "vhost": "/"
+    },
+    {
+      "name": "jobs.evaluate",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "vhost": "/"
+    },
+    {
+      "name": "jobs.dlq",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "vhost": "/"
+    }
   ],
   "queues": [
     {
@@ -23,9 +49,10 @@
       "arguments": {
         "x-dead-letter-exchange": "jobs.dlq",
         "x-dead-letter-routing-key": "job.discover.dlq",
-        "x-max-retries": 5,
         "x-message-ttl": 60000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.discover.retry",
@@ -35,12 +62,16 @@
         "x-dead-letter-exchange": "jobs.discover",
         "x-dead-letter-routing-key": "job.discover",
         "x-message-ttl": 30000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.discover.dlq",
       "durable": true,
-      "auto_delete": false
+      "auto_delete": false,
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.detail",
@@ -49,9 +80,10 @@
       "arguments": {
         "x-dead-letter-exchange": "jobs.dlq",
         "x-dead-letter-routing-key": "job.detail.dlq",
-        "x-max-retries": 5,
         "x-message-ttl": 60000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.detail.retry",
@@ -61,12 +93,16 @@
         "x-dead-letter-exchange": "jobs.detail",
         "x-dead-letter-routing-key": "job.detail",
         "x-message-ttl": 30000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.detail.dlq",
       "durable": true,
-      "auto_delete": false
+      "auto_delete": false,
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.rss",
@@ -75,9 +111,10 @@
       "arguments": {
         "x-dead-letter-exchange": "jobs.dlq",
         "x-dead-letter-routing-key": "job.rss.dlq",
-        "x-max-retries": 5,
         "x-message-ttl": 300000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.rss.retry",
@@ -87,12 +124,16 @@
         "x-dead-letter-exchange": "jobs.rss",
         "x-dead-letter-routing-key": "job.rss",
         "x-message-ttl": 60000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.rss.dlq",
       "durable": true,
-      "auto_delete": false
+      "auto_delete": false,
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.evaluate",
@@ -101,9 +142,10 @@
       "arguments": {
         "x-dead-letter-exchange": "jobs.dlq",
         "x-dead-letter-routing-key": "job.evaluate.dlq",
-        "x-max-retries": 5,
         "x-message-ttl": 60000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.evaluate.retry",
@@ -113,26 +155,90 @@
         "x-dead-letter-exchange": "jobs.evaluate",
         "x-dead-letter-routing-key": "job.evaluate",
         "x-message-ttl": 30000
-      }
+      },
+      "vhost": "/",
+      "type": "classic"
     },
     {
       "name": "job.evaluate.dlq",
       "durable": true,
-      "auto_delete": false
+      "auto_delete": false,
+      "vhost": "/",
+      "type": "classic"
     }
   ],
   "bindings": [
-    { "exchange": "jobs.discover", "queue": "job.discover", "routing_key": "job.discover" },
-    { "exchange": "jobs.discover", "queue": "job.discover.retry", "routing_key": "job.discover.retry" },
-    { "exchange": "jobs.detail", "queue": "job.detail", "routing_key": "job.detail" },
-    { "exchange": "jobs.detail", "queue": "job.detail.retry", "routing_key": "job.detail.retry" },
-    { "exchange": "jobs.rss", "queue": "job.rss", "routing_key": "job.rss" },
-    { "exchange": "jobs.rss", "queue": "job.rss.retry", "routing_key": "job.rss.retry" },
-    { "exchange": "jobs.evaluate", "queue": "job.evaluate", "routing_key": "job.evaluate" },
-    { "exchange": "jobs.evaluate", "queue": "job.evaluate.retry", "routing_key": "job.evaluate.retry" },
-    { "exchange": "jobs.dlq", "queue": "job.discover.dlq", "routing_key": "job.discover.dlq" },
-    { "exchange": "jobs.dlq", "queue": "job.detail.dlq", "routing_key": "job.detail.dlq" },
-    { "exchange": "jobs.dlq", "queue": "job.rss.dlq", "routing_key": "job.rss.dlq" },
-    { "exchange": "jobs.dlq", "queue": "job.evaluate.dlq", "routing_key": "job.evaluate.dlq" }
+    {
+      "exchange": "jobs.discover",
+      "queue": "job.discover",
+      "routing_key": "job.discover",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.discover",
+      "queue": "job.discover.retry",
+      "routing_key": "job.discover.retry",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.detail",
+      "queue": "job.detail",
+      "routing_key": "job.detail",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.detail",
+      "queue": "job.detail.retry",
+      "routing_key": "job.detail.retry",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.rss",
+      "queue": "job.rss",
+      "routing_key": "job.rss",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.rss",
+      "queue": "job.rss.retry",
+      "routing_key": "job.rss.retry",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.evaluate",
+      "queue": "job.evaluate",
+      "routing_key": "job.evaluate",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.evaluate",
+      "queue": "job.evaluate.retry",
+      "routing_key": "job.evaluate.retry",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.dlq",
+      "queue": "job.discover.dlq",
+      "routing_key": "job.discover.dlq",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.dlq",
+      "queue": "job.detail.dlq",
+      "routing_key": "job.detail.dlq",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.dlq",
+      "queue": "job.rss.dlq",
+      "routing_key": "job.rss.dlq",
+      "vhost": "/"
+    },
+    {
+      "exchange": "jobs.dlq",
+      "queue": "job.evaluate.dlq",
+      "routing_key": "job.evaluate.dlq",
+      "vhost": "/"
+    }
   ]
 }
