@@ -1,0 +1,35 @@
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+
+  mongo:
+    ports:
+      - "27017:27017"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  gateway:
+    environment:
+      - GATEWAY_PORT=3000
+    ports:
+      - "3000:3000"
+
+  worker:
+    environment:
+      - WORKER_PORT=8000
+
+  scheduler:
+    environment:
+      - SCHEDULER_PORT=8001
+
+  frontend:
+    ports:
+      - "8080:80"
