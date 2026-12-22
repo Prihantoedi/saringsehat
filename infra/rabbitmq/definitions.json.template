@@ -1,19 +1,19 @@
 {
-  "vhosts": [
+"vhosts": [
     {
       "name": "/"
     }
   ],
   "users": [
     {
-      "name": "saringsehat",
-      "password": "password",
+      "name": "${RABBITMQ_DEFAULT_USER}",
+      "password": "${RABBITMQ_DEFAULT_PASS}",
       "tags": ["administrator"]
     }
   ],
   "permissions": [
     {
-      "user": "saringsehat",
+      "user": "${RABBITMQ_DEFAULT_USER}",
       "vhost": "/",
       "configure": ".*",
       "write": ".*",

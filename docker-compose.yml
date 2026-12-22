@@ -35,15 +35,18 @@ services:
       - saringsehat-net
 
   rabbitmq:
-    image: rabbitmq:3-management
+    build:
+      context: ./infra/rabbitmq
+      dockerfile: Dockerfile
     container_name: saringsehat-rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
     volumes:
       - rabbitmqdata:/var/lib/rabbitmq
-      - ./infra/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
-      - ./infra/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./infra/rabbitmq/definitions.json.template:/etc/rabbitmq/definitions.json.template:ro
+      - ./infra/rabbitmq/entrypoint.sh:/docker-entrypoint-initdb.d/entrypoint.sh:ro
+    entrypoint: ["sh", "/docker-entrypoint-initdb.d/entrypoint.sh"]
     ports:
       - "15672:15672"
     healthcheck:
