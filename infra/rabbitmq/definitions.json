@@ -4,6 +4,22 @@
       "name": "/"
     }
   ],
+  "users": [
+    {
+      "name": "saringsehat",
+      "password": "password",
+      "tags": ["administrator"]
+    }
+  ],
+  "permissions": [
+    {
+      "user": "saringsehat",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
   "exchanges": [
     {
       "name": "jobs.discover",
@@ -169,76 +185,88 @@
   ],
   "bindings": [
     {
-      "exchange": "jobs.discover",
-      "queue": "job.discover",
       "routing_key": "job.discover",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.discover",
+      "destination": "job.discover",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.discover",
-      "queue": "job.discover.retry",
       "routing_key": "job.discover.retry",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.discover",
+      "destination": "job.discover.retry",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.detail",
-      "queue": "job.detail",
       "routing_key": "job.detail",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.detail",
+      "destination": "job.detail",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.detail",
-      "queue": "job.detail.retry",
       "routing_key": "job.detail.retry",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.detail",
+      "destination": "job.detail.retry",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.rss",
-      "queue": "job.rss",
       "routing_key": "job.rss",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.rss",
+      "destination": "job.rss",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.rss",
-      "queue": "job.rss.retry",
       "routing_key": "job.rss.retry",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.rss",
+      "destination": "job.rss.retry",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.evaluate",
-      "queue": "job.evaluate",
       "routing_key": "job.evaluate",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.evaluate",
+      "destination": "job.evaluate",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.evaluate",
-      "queue": "job.evaluate.retry",
       "routing_key": "job.evaluate.retry",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.evaluate",
+      "destination": "job.evaluate.retry",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.dlq",
-      "queue": "job.discover.dlq",
       "routing_key": "job.discover.dlq",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.dlq",
+      "destination": "job.discover.dlq",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.dlq",
-      "queue": "job.detail.dlq",
       "routing_key": "job.detail.dlq",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.dlq",
+      "destination": "job.detail.dlq",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.dlq",
-      "queue": "job.rss.dlq",
       "routing_key": "job.rss.dlq",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.dlq",
+      "destination": "job.rss.dlq",
+      "destination_type": "queue"
     },
     {
-      "exchange": "jobs.dlq",
-      "queue": "job.evaluate.dlq",
       "routing_key": "job.evaluate.dlq",
-      "vhost": "/"
+      "vhost": "/",
+      "source": "jobs.dlq",
+      "destination": "job.evaluate.dlq",
+      "destination_type": "queue"
     }
   ]
 }

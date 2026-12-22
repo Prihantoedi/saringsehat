@@ -1,23 +1,32 @@
-import asyncio
-import signal
-import sys
+"""Worker entrypoint — starts all RabbitMQ consumers."""
 
-from app.config import settings
+import signal
+import time
+
 from app.consumers import register_consumers
 
-async def main():
+
+def main():
     print("Starting saringsehat worker...")
-    await register_consumers()
-    print("Worker running. Press Ctrl+C to stop.")
+    register_consumers()
 
-    loop = asyncio.get_running_loop()
-    stop = asyncio.Event()
+    stop = False
 
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, stop.set)
+    def handle_signal(signum, frame):
+        nonlocal stop
+        stop = True
+        print("Worker shutting down...")
 
-    await stop.wait()
-    print("Worker shutting down...")
+    signal.signal(signal.SIGINT, handle_signal)
+    signal.signal(signal.SIGTERM, handle_signal)
+
+    try:
+        while not stop:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+    print("Worker stopped.")
+
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
