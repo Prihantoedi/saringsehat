@@ -1,5 +1,3 @@
-"""JWT verification middleware for protected routes."""
-
 import jwt from "jsonwebtoken";
 
 export function verifyJwt(token) {

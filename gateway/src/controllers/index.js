@@ -1,5 +1,3 @@
-"""Controllers: request/response handling."""
-
 import { v4 as uuidv4 } from "uuid";
 
 export class AuthController {
@@ -10,15 +8,15 @@ export class AuthController {
   async register(req, res) {
     try {
       const result = await this.auth.register(req.validated.email, req.validated.password);
-      res.status(201).json({
-        userId: result.userId,
-        accessToken: result.accessToken,
-      });
       res.cookie("refresh_token", result.refreshToken, {
         httpOnly: true,
         secure: false,
         sameSite: "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+      res.status(201).json({
+        userId: result.userId,
+        accessToken: result.accessToken,
       });
     } catch (e) {
       res.status(400).json({ error: e.message });
@@ -28,15 +26,15 @@ export class AuthController {
   async login(req, res) {
     try {
       const result = await this.auth.login(req.validated.email, req.validated.password);
-      res.status(200).json({
-        userId: result.userId,
-        accessToken: result.accessToken,
-      });
       res.cookie("refresh_token", result.refreshToken, {
         httpOnly: true,
         secure: false,
         sameSite: "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+      res.status(200).json({
+        userId: result.userId,
+        accessToken: result.accessToken,
       });
     } catch (e) {
       res.status(401).json({ error: e.message });
@@ -46,15 +44,15 @@ export class AuthController {
   async refresh(req, res) {
     try {
       const result = await this.auth.refresh(req.refreshToken);
-      res.status(200).json({
-        userId: result.userId,
-        accessToken: result.accessToken,
-      });
       res.cookie("refresh_token", result.refreshToken, {
         httpOnly: true,
         secure: false,
         sameSite: "lax",
         maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+      res.status(200).json({
+        userId: result.userId,
+        accessToken: result.accessToken,
       });
     } catch (e) {
       res.status(401).json({ error: e.message });
@@ -93,7 +91,8 @@ export class WatchRulesController {
     const name = req.validated.name;
     const criteria = req.validated.criteria;
     await this.pg.createWatchRule(ruleId, userId, name, criteria);
-    this.publisher.publishEvaluate(null, userId);
+    const products = await this.pg.getMonitoredProductsForUser(userId);
+    await Promise.all(products.map((p) => this.publisher.publishEvaluate(p.barcode, userId)));
     res.status(201).json({ ruleId, name, criteria });
   }
 
@@ -122,6 +121,25 @@ export class AlertsController {
   }
 }
 
+function toOffProduct(row) {
+  return {
+    code: row.barcode,
+    product_name: row.name,
+    brands: row.brand,
+    nutriscore_grade: row.nutriscore,
+    nutriments: {
+      "energy-kcal_100g": row.energy_kcal,
+      "fat_100g": row.fat,
+      "sugars_100g": row.sugars,
+      "proteins_100g": row.protein,
+      "salt_100g": row.salt,
+      "carbohydrates_100g": row.carbohydrates,
+    },
+    ingredients: row.ingredients,
+    allergens: row.allergens,
+  };
+}
+
 export class ProductsController {
   constructor(pgRepo) {
     this.pg = pgRepo;
@@ -129,7 +147,8 @@ export class ProductsController {
 
   async listProducts(req, res) {
     const userId = req.user.userId;
-    res.status(200).json([]);
+    const rows = await this.pg.getMonitoredProductsForUser(userId);
+    res.status(200).json(rows.map(toOffProduct));
   }
 }
 

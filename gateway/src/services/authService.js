@@ -1,5 +1,3 @@
-"""Auth service: password hashing, token issue/verify, refresh rotation."""
-
 import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import { v4 as uuidv4 } from "uuid";
@@ -35,7 +33,7 @@ export class AuthService {
     const now = Math.floor(Date.now() / 1000);
     const ttlDays = parseInt(process.env.JWT_REFRESH_TTL_DAYS || "7");
     return jwt.sign(
-      { sub: userId, iat: now, exp: now + ttlDays * 86400, type: "refresh" },
+      { sub: userId, jti: uuidv4(), iat: now, exp: now + ttlDays * 86400, type: "refresh" },
       process.env.JWT_REFRESH_SECRET,
       { algorithm: "HS256" },
     );

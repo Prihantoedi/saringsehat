@@ -45,7 +45,10 @@ async def main():
     try:
         await publish_loop()
     finally:
-        connection.close()
+        try:
+            connection.close()
+        except Exception:
+            pass
         print("Scheduler shut down.")
 
 if __name__ == "__main__":

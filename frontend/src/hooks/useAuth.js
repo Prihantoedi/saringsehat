@@ -15,20 +15,24 @@ export function useAuth() {
 
   const login = async (email, password) => {
     const { data } = await authApi.login({ email, password });
-    localStorage.setItem("access_token", data.access_token);
-    setUser({ token: data.access_token, userId: data.user_id });
+    localStorage.setItem("access_token", data.accessToken);
+    setUser({ token: data.accessToken, userId: data.userId });
     return data;
   };
 
   const register = async (email, password) => {
     const { data } = await authApi.register({ email, password });
-    localStorage.setItem("access_token", data.access_token);
-    setUser({ token: data.access_token, userId: data.user_id });
+    localStorage.setItem("access_token", data.accessToken);
+    setUser({ token: data.accessToken, userId: data.userId });
     return data;
   };
 
   const logout = async () => {
-    await authApi.logout();
+    try {
+      await authApi.logout();
+    } catch {
+      // ignore logout errors (e.g. already expired token)
+    }
     localStorage.removeItem("access_token");
     setUser(null);
     window.location.href = "/login";

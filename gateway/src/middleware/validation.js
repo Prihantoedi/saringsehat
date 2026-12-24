@@ -1,5 +1,3 @@
-"""Validation middleware using Zod schemas."""
-
 import { z } from "zod";
 
 export function validate(schema) {

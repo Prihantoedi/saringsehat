@@ -1,5 +1,3 @@
-"""Refresh token middleware: verify refresh token from httpOnly cookie."""
-
 import jwt from "jsonwebtoken";
 
 export function refreshMiddleware(req, res, next) {

@@ -1,6 +1,8 @@
 import axios from "axios";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+// Same-origin in production (nginx proxies /api -> gateway).
+// VITE_API_BASE can override for direct-access/dev setups.
+const API_BASE = import.meta.env.VITE_API_BASE || "/api";
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -15,20 +17,46 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let refreshPromise = null;
+
+function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post("/auth/refresh")
+      .then(({ data }) => {
+        localStorage.setItem("access_token", data.accessToken);
+        return data.accessToken;
+      })
+      .catch((err) => {
+        localStorage.removeItem("access_token");
+        if (typeof window !== "undefined") {
+          window.location.href = "/login";
+        }
+        throw err;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const isAuthCall = originalRequest?.url?.includes("/auth/refresh");
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !isAuthCall
+    ) {
       originalRequest._retry = true;
       try {
-        const { data } = await api.post("/auth/refresh");
-        localStorage.setItem("access_token", data.access_token);
-        originalRequest.headers.Authorization = `Bearer ${data.access_token}`;
+        const newToken = await refreshAccessToken();
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
       } catch (refreshError) {
-        localStorage.removeItem("access_token");
-        window.location.href = "/login";
         return Promise.reject(refreshError);
       }
     }

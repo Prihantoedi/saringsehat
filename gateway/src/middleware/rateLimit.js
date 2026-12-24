@@ -1,8 +1,6 @@
-"""Rate limit middleware using Redis."""
+import { createRedisClient } from "../config/redis.js";
 
-import { createClient } from "ioredis";
-
-const redisClient = createClient(process.env.REDIS_URL);
+const redisClient = createRedisClient(process.env.REDIS_URL);
 
 export function rateLimit(keyPrefix, limit, windowSeconds) {
   return async function (req, res, next) {

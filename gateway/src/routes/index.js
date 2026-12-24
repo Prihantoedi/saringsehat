@@ -1,10 +1,8 @@
-"""Routes: auth, search, watch-rules, alerts, products."""
-
 import express from "express";
-import { authMiddleware } from "./middleware/auth.js";
-import { refreshMiddleware } from "./middleware/refresh.js";
-import { rateLimit } from "./middleware/rateLimit.js";
-import { validate } from "./middleware/validation.js";
+import { authMiddleware } from "../middleware/auth.js";
+import { refreshMiddleware } from "../middleware/refresh.js";
+import { rateLimit } from "../middleware/rateLimit.js";
+import { validate } from "../middleware/validation.js";
 
 import * as z from "zod";
 
@@ -54,6 +52,9 @@ const registerRoutes = (app, controllers) => {
 
   // Products route
   app.get("/products", authMiddleware, (req, res) => products.listProducts(req, res));
+
+  // Root: redirect to the frontend SPA
+  app.get("/", (req, res) => res.redirect(302, process.env.FRONTEND_URL || "http://localhost:80"));
 
   // Health check
   app.get("/health", (req, res) => res.json({ status: "ok", service: "gateway" }));

@@ -1,4 +1,8 @@
-"""Repositories: PostgreSQL wrapper for gateway."""
+import { createHash } from "crypto";
+
+function hashToken(token) {
+  return createHash("sha256").update(token).digest("hex");
+}
 
 export class PostgresRepository {
   constructor(pool) {
@@ -17,20 +21,20 @@ export class PostgresRepository {
     );
   }
 
-  async storeRefreshToken(tokenId, userId, tokenHash, expiresAt) {
+  async storeRefreshToken(tokenId, userId, token, expiresAt) {
     await this.pool.query(
       "INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)",
-      [tokenId, userId, tokenHash, expiresAt],
+      [tokenId, userId, hashToken(token), expiresAt],
     );
   }
 
-  async getRefreshToken(tokenHash) {
-    const result = await this.pool.query("SELECT * FROM refresh_tokens WHERE token_hash = $1", [tokenHash]);
+  async getRefreshToken(token) {
+    const result = await this.pool.query("SELECT * FROM refresh_tokens WHERE token_hash = $1", [hashToken(token)]);
     return result.rows[0] || null;
   }
 
-  async revokeRefreshToken(tokenHash) {
-    await this.pool.query("UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1", [tokenHash]);
+  async revokeRefreshToken(token) {
+    await this.pool.query("UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1", [hashToken(token)]);
   }
 
   async deleteRefreshTokensForUser(userId) {
@@ -107,6 +111,20 @@ export class PostgresRepository {
   async getProductMetrics(barcode) {
     const result = await this.pool.query("SELECT * FROM product_metrics WHERE barcode = $1", [barcode]);
     return result.rows[0] || null;
+  }
+
+  async getMonitoredProductsForUser(userId) {
+    const result = await this.pool.query(
+      `SELECT m.barcode, m.name, m.brand, pm.nutriscore, pm.energy_kcal, pm.fat,
+              pm.sugars, pm.protein, pm.salt, pm.carbohydrates, pm.ingredients, pm.allergens
+       FROM product_users pu
+       JOIN monitored_products m ON m.barcode = pu.barcode
+       LEFT JOIN product_metrics pm ON pm.barcode = m.barcode
+       WHERE pu.user_id = $1
+       ORDER BY m.name`,
+      [userId],
+    );
+    return result.rows;
   }
 
   async createAlert(alertId, userId, ruleId, barcode, alertType, title, message) {

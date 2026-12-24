@@ -16,6 +16,10 @@ BASE_URL="http://localhost:3000"
 RABBITMQ_URL="http://localhost:15672"
 RABBITMQ_USER="${RABBITMQ_DEFAULT_USER:-saringsehat}"
 RABBITMQ_PASS="${RABBITMQ_DEFAULT_PASS:-change_me_rabbit}"
+POSTGRES_USER="${POSTGRES_USER:-saringsehat}"
+POSTGRES_DB="${POSTGRES_DB:-saringsehat}"
+MONGO_USER="${MONGO_INITDB_ROOT_USERNAME:-saringsehat}"
+MONGO_PASS="${MONGO_INITDB_ROOT_PASSWORD:-password}"
 
 PASS=0
 FAIL=0
@@ -201,7 +205,7 @@ fi
 
 # Check raw products in MongoDB
 echo -n "Raw products in MongoDB: "
-RAW_COUNT=$(docker compose exec -T mongo mongosh --quiet --eval "db.raw_products.countDocuments()" 2>/dev/null || echo "0")
+RAW_COUNT=$(docker compose exec -T mongo mongosh --quiet -u "$MONGO_USER" -p "$MONGO_PASS" --authenticationDatabase admin --eval "db.getSiblingDB('saringsehat').raw_products.countDocuments()" 2>/dev/null || echo "0")
 if [ "$RAW_COUNT" -gt 0 ] 2>/dev/null; then
     pass "Raw products in MongoDB ($RAW_COUNT)"
 else
@@ -264,7 +268,9 @@ sleep 10
 
 ALERT_AFTER=$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -t -c "SELECT COUNT(*) FROM alerts;" 2>/dev/null | tr -d ' ' || echo "0")
 
-if [ "$ALERT_BEFORE" = "$ALERT_AFTER" ] 2>/dev/null; then
+if [ "$ALERT_BEFORE" -eq 0 ] 2>/dev/null; then
+    fail "No alerts to verify idempotency (expected >0)"
+elif [ "$ALERT_BEFORE" = "$ALERT_AFTER" ] 2>/dev/null; then
     pass "No duplicate alerts (idempotent: $ALERT_BEFORE = $ALERT_AFTER)"
 else
     fail "Duplicate alerts detected (before: $ALERT_BEFORE, after: $ALERT_AFTER)"
@@ -287,9 +293,16 @@ RSS_RESP=$(curl -s -w "\n%{http_code}" -b /tmp/cookies.txt -X POST "$BASE_URL/al
 info "Scheduler publishes job.rss every 60 minutes"
 info "Check RabbitMQ management UI for job.rss queue activity"
 
+echo -n "Scheduler container running: "
+if docker compose ps --format "{{.Name}} {{.Status}}" 2>/dev/null | grep -q "saringsehat-scheduler.*Up"; then
+    pass "Scheduler is running"
+else
+    fail "Scheduler not running"
+fi
+
 # Check RSS items in MongoDB
 echo -n "Raw RSS items in MongoDB: "
-RSS_COUNT=$(docker compose exec -T mongo mongosh --quiet --eval "db.raw_rss_items.countDocuments()" 2>/dev/null || echo "0")
+RSS_COUNT=$(docker compose exec -T mongo mongosh --quiet -u "$MONGO_USER" -p "$MONGO_PASS" --authenticationDatabase admin --eval "db.getSiblingDB('saringsehat').raw_rss_items.countDocuments()" 2>/dev/null || echo "0")
 if [ "$RSS_COUNT" -gt 0 ] 2>/dev/null; then
     pass "RSS items found ($RSS_COUNT)"
 else
@@ -311,14 +324,21 @@ if [ -n "$ALERT_COUNT" ] && [ "$ALERT_COUNT" -gt 0 ] 2>/dev/null; then
         MARK_RESP=$(curl -s -w "\n%{http_code}" -b /tmp/cookies.txt -X POST "$BASE_URL/alerts/$FIRST_ALERT_ID/read" \
             -H "Authorization: Bearer $ACCESS_TOKEN" 2>/dev/null || echo "")
         MARK_CODE=$(echo "$MARK_RESP" | tail -1)
-        if [ "$MARK_CODE" = "200" ]; then
-            pass "Alert marked as read (HTTP 200)"
+    if [ "$MARK_CODE" = "200" ]; then
+        pass "Alert marked as read (HTTP 200)"
+        UNREAD_AFTER=$(curl -s -b /tmp/cookies.txt -X GET "$BASE_URL/alerts" \
+            -H "Authorization: Bearer $ACCESS_TOKEN" 2>/dev/null || echo "")
+        if echo "$UNREAD_AFTER" | grep -q "$FIRST_ALERT_ID"; then
+            fail "Alert still appears in unread list after mark-read"
         else
-            fail "Mark alert failed (HTTP $MARK_CODE)"
+            pass "Alert no longer in unread list"
         fi
+    else
+        fail "Mark alert failed (HTTP $MARK_CODE)"
+    fi
     fi
 else
-    info "No alerts to mark as read"
+    fail "No alerts to mark as read"
 fi
 
 echo ""

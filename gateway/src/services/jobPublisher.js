@@ -1,5 +1,3 @@
-"""Job publisher: publishes messages to RabbitMQ queues."""
-
 import { connect } from "amqplib";
 
 export class JobPublisher {
@@ -25,7 +23,7 @@ export class JobPublisher {
     await this.channel.publish(
       "jobs.discover",
       "job.discover",
-      Buffer.from(JSON.stringify({ query, userId })),
+      Buffer.from(JSON.stringify({ query, user_id: userId })),
       { persistent: true },
     );
   }
@@ -35,7 +33,7 @@ export class JobPublisher {
     await this.channel.publish(
       "jobs.evaluate",
       "job.evaluate",
-      Buffer.from(JSON.stringify({ barcode, userId })),
+      Buffer.from(JSON.stringify({ barcode, user_id: userId })),
       { persistent: true },
     );
   }

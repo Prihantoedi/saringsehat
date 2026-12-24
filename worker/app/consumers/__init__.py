@@ -18,10 +18,15 @@ from app.evaluator.rule_matching import matches_rule
 from app.evaluator.rss_matching import match_rss_to_products
 
 
-def _start_consumer(name: str, queue: str, handler, prefetch: int = 1):
+def _start_consumer(name: str, queue: str, handler, exchange: str, routing_key: str, dlx_ttl: int = 60000, prefetch: int = 1):
     connection = pika.BlockingConnection(pika.URLParameters(settings.RABBITMQ_URL))
     channel = connection.channel()
-    channel.queue_declare(queue=name, durable=True)
+    channel.queue_declare(queue=queue, durable=True, arguments={
+        "x-dead-letter-exchange": "jobs.dlq",
+        "x-dead-letter-routing-key": f"{queue}.dlq",
+        "x-message-ttl": dlx_ttl,
+    })
+    channel.queue_bind(queue=queue, exchange=exchange, routing_key=routing_key)
     channel.basic_qos(prefetch_count=prefetch)
 
     def callback(ch, method, properties, body):
@@ -32,8 +37,8 @@ def _start_consumer(name: str, queue: str, handler, prefetch: int = 1):
             print(f"[{name}] Error: {exc}")
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
-    channel.basic_consume(queue=name, on_message_callback=callback)
-    print(f"[{name}] Consuming queue '{queue}'...")
+    channel.basic_consume(queue=queue, on_message_callback=callback)
+    print(f"[{name}] Consuming queue '{queue}' from '{exchange}'/{routing_key}...")
     channel.start_consuming()
 
 
@@ -67,7 +72,7 @@ def register_consumers():
         conn.close()
         print(f"[discover] Found {len(barcodes)} barcodes for query '{query}'")
 
-    threading.Thread(target=_start_consumer, args=("discover", "job.discover", handle_discover), daemon=True).start()
+    threading.Thread(target=_start_consumer, args=("discover", "job.discover", handle_discover, "jobs.discover", "job.discover"), daemon=True).start()
 
     def handle_detail(body, ch, method, properties):
         payload = json.loads(body)
@@ -100,7 +105,7 @@ def register_consumers():
         conn.close()
         print(f"[detail] Processed product {barcode}")
 
-    threading.Thread(target=_start_consumer, args=("detail", "job.detail", handle_detail), daemon=True).start()
+    threading.Thread(target=_start_consumer, args=("detail", "job.detail", handle_detail, "jobs.detail", "job.detail"), daemon=True).start()
 
     def handle_rss(body, ch, method, properties):
         feed_url = body.decode() if isinstance(body, bytes) else body
@@ -124,7 +129,7 @@ def register_consumers():
                 mongo.store_raw_rss_item(guid, feed_url, entry)
                 print(f"[rss] Stored item: {entry.get('title', '')[:50]}")
 
-    threading.Thread(target=_start_consumer, args=("rss", "job.rss", handle_rss), daemon=True).start()
+    threading.Thread(target=_start_consumer, args=("rss", "job.rss", handle_rss, "jobs.rss", "job.rss", 300000), daemon=True).start()
 
     def handle_evaluate(body, ch, method, properties):
         payload = json.loads(body)
@@ -164,6 +169,6 @@ def register_consumers():
                         })
                         print(f"[evaluate] Created alert for user {uid}, product {barcode}")
 
-    threading.Thread(target=_start_consumer, args=("evaluate", "job.evaluate", handle_evaluate), daemon=True).start()
+    threading.Thread(target=_start_consumer, args=("evaluate", "job.evaluate", handle_evaluate, "jobs.evaluate", "job.evaluate"), daemon=True).start()
 
     print("All consumers registered.")
